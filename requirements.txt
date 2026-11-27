@@ -1,0 +1,28 @@
+# Backend API Framework & Server
+fastapi
+uvicorn
+
+# Frontend UI & HTTP Client
+streamlit
+httpx
+
+# AI / LLM (Official Groq SDK & selective LangChain helpers)
+groq
+langchain
+
+# Database Connectivity & MySQL Driver
+sqlalchemy
+pymysql
+
+# SQL Parsing & Security Validation
+sqlglot
+
+# Data Processing & Visualization
+pandas
+plotly
+
+# Environment Configuration
+python-dotenv
+
+# Automated Testing
+pytest
