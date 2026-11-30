@@ -31,7 +31,7 @@ class Settings:
 
         # Groq AI settings (model is configurable, API key comes only from env)
         self.GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
-        self.GROQ_MODEL: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+        self.GROQ_MODEL: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
         # Business MySQL database settings (dedicated read-only user)
         self.BIZ_DB_HOST: str = os.getenv("BIZ_DB_HOST", "localhost")
