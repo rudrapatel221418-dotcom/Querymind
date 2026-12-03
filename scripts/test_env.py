@@ -23,7 +23,8 @@ REQUIRED_PACKAGES = [
     ("uvicorn", "Uvicorn"),
     ("streamlit", "Streamlit"),
     ("httpx", "HTTPX"),
-    ("groq", "Groq SDK"),
+    ("google.genai", "Google GenAI SDK"),
+    ("groq", "Groq SDK (Backup)"),
     ("langchain", "LangChain"),
     ("sqlalchemy", "SQLAlchemy"),
     ("pymysql", "PyMySQL"),
@@ -42,9 +43,9 @@ def main() -> int:
     # 1. Display non-sensitive configuration
     print(f"App Name        : {settings.APP_NAME}")
     print(f"Environment     : {settings.APP_ENV}")
-    print(f"Groq Model      : {settings.GROQ_MODEL}")
-    groq_status = "Configured (hidden)" if settings.is_groq_configured() else "NOT SET (placeholder or empty)"
-    print(f"Groq API Key    : {groq_status}")
+    print(f"Gemini Model    : {settings.GEMINI_MODEL}")
+    gemini_status = "Configured (hidden)" if settings.is_gemini_configured() else "NOT SET (placeholder or empty)"
+    print(f"Gemini API Key  : {gemini_status}")
     print(f"Max Query Rows  : {settings.MAX_QUERY_ROWS}")
     print(f"Query Timeout   : {settings.QUERY_TIMEOUT_SECONDS}s")
     print(f"Max AI Retries  : {settings.MAX_CORRECTION_RETRIES}\n")

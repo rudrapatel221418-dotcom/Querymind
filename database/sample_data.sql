@@ -247,3 +247,11 @@ IDENTIFIED BY 'rudra2210';
 GRANT SELECT ON querymind_db.* TO 'querymind_readonly'@'localhost';
 
 FLUSH PRIVILEGES;
+-- View business data (querymind_db)
+
+-- View business data (querymind_db)
+
+SHOW TABLES;
+SELECT * FROM customers;
+SELECT * FROM orders LIMIT 10;
+

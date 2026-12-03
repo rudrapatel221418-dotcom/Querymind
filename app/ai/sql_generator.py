@@ -10,7 +10,7 @@ Purpose:
 import re
 from typing import Any, Dict, List, Optional
 
-from app.ai.groq_client import GroqClient, groq_client
+from app.ai.gemini_client import GeminiClient, gemini_client
 from app.ai.prompts import (
     SQL_GENERATION_SYSTEM_PROMPT,
     build_sql_generation_prompt,
@@ -25,7 +25,7 @@ class SQLGenerator:
 
     def __init__(
         self,
-        llm_client: GroqClient = groq_client,
+        llm_client: Any = gemini_client,
         schema_mgr: SchemaManager = schema_manager,
     ) -> None:
         self.llm_client = llm_client
@@ -78,7 +78,23 @@ class SQLGenerator:
             chat_history=chat_history,
         )
 
-        # 4. Safely extract SQL from the structured response
+        # 4. Handle ambiguous questions requesting clarification
+        if raw_result.get("needs_clarification"):
+            clarification = str(
+                raw_result.get("clarification_question")
+                or "Could you please clarify which metric or table you want to query?"
+            ).strip()
+            return {
+                "question": clean_question,
+                "needs_clarification": True,
+                "clarification_question": clarification,
+                "sql": "",
+                "tables_used": [],
+                "relevant_schema_tables": relevant_tables,
+                "reasoning": clarification,
+            }
+
+        # 5. Safely extract SQL from the structured response
         sql = self._extract_sql(raw_result)
         tables_used = raw_result.get("tables_used") or []
         if not isinstance(tables_used, list):
@@ -88,6 +104,8 @@ class SQLGenerator:
 
         return {
             "question": clean_question,
+            "needs_clarification": False,
+            "clarification_question": "",
             "sql": sql,
             "tables_used": tables_used,
             "relevant_schema_tables": relevant_tables,

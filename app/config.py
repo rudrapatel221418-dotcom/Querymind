@@ -29,7 +29,11 @@ class Settings:
         self.APP_ENV: str = os.getenv("APP_ENV", "development")
         self.LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
 
-        # Groq AI settings (model is configurable, API key comes only from env)
+        # Gemini AI settings (primary LLM, configurable via env)
+        self.GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+        self.GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
+        # Groq AI settings (optional backup)
         self.GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
         self.GROQ_MODEL: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
@@ -51,6 +55,13 @@ class Settings:
         self.MAX_QUERY_ROWS: int = int(os.getenv("MAX_QUERY_ROWS", "1000"))
         self.QUERY_TIMEOUT_SECONDS: int = int(os.getenv("QUERY_TIMEOUT_SECONDS", "10"))
         self.MAX_CORRECTION_RETRIES: int = int(os.getenv("MAX_CORRECTION_RETRIES", "2"))
+
+    def is_gemini_configured(self) -> bool:
+        """Return True if a real Gemini API key appears to be set."""
+        return bool(
+            self.GEMINI_API_KEY
+            and self.GEMINI_API_KEY != "your_gemini_api_key_here"
+        )
 
     def is_groq_configured(self) -> bool:
         """Return True if a real Groq API key appears to be set."""
