@@ -41,29 +41,23 @@ RESTRICTED_SCHEMAS: Set[str] = {
     "sys",
 }
 
+def _build_prohibited_ast_types() -> tuple:
+    """Collect SQLGlot AST node classes that are never allowed in a query."""
+    prohibited_names = [
+        "Insert", "Update", "Delete", "Drop", "Alter", "Create",
+        "TruncateTable", "Grant", "Revoke", "Command", "Set", "Use",
+        "Lock", "Commit", "Rollback", "Into",
+    ]
+    node_types = []
+    for name in prohibited_names:
+        node_class = getattr(exp, name, None)
+        if node_class is not None:
+            node_types.append(node_class)
+    return tuple(node_types)
+
+
 # AST node types that are never allowed anywhere in a query
-PROHIBITED_AST_TYPES = tuple(
-    t
-    for t in (
-        getattr(exp, "Insert", None),
-        getattr(exp, "Update", None),
-        getattr(exp, "Delete", None),
-        getattr(exp, "Drop", None),
-        getattr(exp, "Alter", None),
-        getattr(exp, "Create", None),
-        getattr(exp, "TruncateTable", None),
-        getattr(exp, "Grant", None),
-        getattr(exp, "Revoke", None),
-        getattr(exp, "Command", None),
-        getattr(exp, "Set", None),
-        getattr(exp, "Use", None),
-        getattr(exp, "Lock", None),
-        getattr(exp, "Commit", None),
-        getattr(exp, "Rollback", None),
-        getattr(exp, "Into", None),
-    )
-    if t is not None
-)
+PROHIBITED_AST_TYPES = _build_prohibited_ast_types()
 
 
 @dataclass
@@ -314,7 +308,9 @@ class SQLValidator:
                 return f"Unknown column(s) on '{tbl}': {', '.join(unknown)}."
 
         if unqualified_cols and table_columns_map:
-            all_available = set().union(*table_columns_map.values())
+            all_available: Set[str] = set()
+            for cols in table_columns_map.values():
+                all_available.update(cols)
             unknown_unq = sorted(unqualified_cols - all_available)
             if unknown_unq:
                 return f"Unknown column(s) referenced: {', '.join(unknown_unq)}."

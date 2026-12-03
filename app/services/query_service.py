@@ -19,6 +19,22 @@ from app.security.auth_handler import UserAccount
 from app.services.history_store import history_store
 
 
+def _build_assistant_summary(
+    result_explanation: Optional[Dict[str, Any]],
+    error_message: Optional[str],
+    row_count: int,
+) -> str:
+    """Create a short, readable summary string for conversation history."""
+    if result_explanation and result_explanation.get("ai_interpretation"):
+        return result_explanation["ai_interpretation"].get(
+            "business_summary",
+            "Query executed.",
+        )
+    if error_message:
+        return error_message
+    return f"Returned {row_count} row(s)."
+
+
 def serialize_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Convert Decimal and date/datetime objects to JSON-serializable values."""
     clean_rows: List[Dict[str, Any]] = []
@@ -90,10 +106,10 @@ def run_query_pipeline(
             role="user",
             content=question,
         )
-        assistant_summary = (
-            result_explanation["ai_interpretation"].get("business_summary", "Query executed.")
-            if result_explanation and result_explanation.get("ai_interpretation")
-            else (agent_result.error_message or f"Returned {row_count} row(s).")
+        assistant_summary = _build_assistant_summary(
+            result_explanation=result_explanation,
+            error_message=agent_result.error_message,
+            row_count=row_count,
         )
         history_store.add_message(
             conversation_id=conversation_id,

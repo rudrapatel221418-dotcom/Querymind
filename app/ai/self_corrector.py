@@ -160,65 +160,39 @@ class SelfCorrectingSQLAgent:
         # 3. Controlled loop: 1 initial attempt + up to `self.max_retries` corrections
         max_attempts = 1 + self.max_retries
         for attempt_num in range(1, max_attempts + 1):
-            is_correction = attempt_num > 1
             record = AttemptRecord(
                 attempt_number=attempt_num,
-                is_correction=is_correction,
+                is_correction=(attempt_num > 1),
                 raw_sql=current_sql,
             )
 
             # 3a. Mandatory SQLGlot + RBAC Validation
-            validation: SQLValidationResult = self.validator.validate(
+            validation = self.validator.validate(
                 sql=current_sql,
                 role_name=role_name,
                 schema=full_schema,
             )
-
             if not validation.is_valid:
                 record.validation_passed = False
                 record.error_stage = "validation"
                 record.error_message = validation.rejection_reason
                 attempt_history.append(record)
 
-                if not self._is_recoverable_validation_error(validation.rejection_reason):
-                    return AgentResult(
-                        success=False,
-                        question=clean_question,
-                        final_sql=current_sql,
-                        reasoning=reasoning,
-                        retry_count=attempt_num - 1,
-                        attempt_history=attempt_history,
-                        error_message=validation.rejection_reason,
-                    )
-
-                if attempt_num == max_attempts:
-                    return AgentResult(
-                        success=False,
-                        question=clean_question,
-                        final_sql=current_sql,
-                        reasoning=reasoning,
-                        retry_count=attempt_num - 1,
-                        attempt_history=attempt_history,
-                        error_message=(
-                            f"Query validation failed after {self.max_retries} "
-                            f"correction attempt(s): {validation.rejection_reason}"
-                        ),
-                    )
-
-                # Ask Groq to fix the recoverable validation error
-                current_sql, err = self._request_correction(
-                    clean_question, schema_context, current_sql, validation.rejection_reason or ""
+                next_sql, fail_result = self._handle_failure(
+                    question=clean_question,
+                    schema_context=schema_context,
+                    failed_sql=current_sql,
+                    error_message=validation.rejection_reason or "",
+                    is_recoverable=self._is_recoverable_validation_error(validation.rejection_reason),
+                    attempt_num=attempt_num,
+                    max_attempts=max_attempts,
+                    reasoning=reasoning,
+                    attempt_history=attempt_history,
+                    stage_label="Query validation failed",
                 )
-                if err:
-                    return AgentResult(
-                        success=False,
-                        question=clean_question,
-                        final_sql=record.raw_sql,
-                        reasoning=reasoning,
-                        retry_count=attempt_num - 1,
-                        attempt_history=attempt_history,
-                        error_message=err,
-                    )
+                if fail_result is not None:
+                    return fail_result
+                current_sql = next_sql
                 continue
 
             # Validation passed
@@ -226,7 +200,7 @@ class SelfCorrectingSQLAgent:
             record.validated_sql = validation.validated_sql
 
             # 3b. Execute validated SQL on read-only MySQL connection
-            exec_result: QueryExecutionResult = self.executor.execute(validation)
+            exec_result = self.executor.execute(validation)
             if exec_result.success:
                 record.execution_succeeded = True
                 attempt_history.append(record)
@@ -247,48 +221,22 @@ class SelfCorrectingSQLAgent:
             record.error_message = exec_result.error_message
             attempt_history.append(record)
 
-            if not self._is_recoverable_execution_error(exec_result):
-                return AgentResult(
-                    success=False,
-                    question=clean_question,
-                    final_sql=validation.validated_sql,
-                    reasoning=reasoning,
-                    execution_result=exec_result,
-                    retry_count=attempt_num - 1,
-                    attempt_history=attempt_history,
-                    error_message=exec_result.error_message,
-                )
-
-            if attempt_num == max_attempts:
-                return AgentResult(
-                    success=False,
-                    question=clean_question,
-                    final_sql=validation.validated_sql,
-                    reasoning=reasoning,
-                    execution_result=exec_result,
-                    retry_count=attempt_num - 1,
-                    attempt_history=attempt_history,
-                    error_message=(
-                        f"Query failed after {self.max_retries} correction "
-                        f"attempt(s): {exec_result.error_message}"
-                    ),
-                )
-
-            # Ask Groq to fix the recoverable SQL execution error
-            current_sql, err = self._request_correction(
-                clean_question, schema_context, validation.validated_sql or current_sql, exec_result.error_message or ""
+            next_sql, fail_result = self._handle_failure(
+                question=clean_question,
+                schema_context=schema_context,
+                failed_sql=validation.validated_sql or current_sql,
+                error_message=exec_result.error_message or "",
+                is_recoverable=self._is_recoverable_execution_error(exec_result),
+                attempt_num=attempt_num,
+                max_attempts=max_attempts,
+                reasoning=reasoning,
+                attempt_history=attempt_history,
+                stage_label="Query failed",
+                exec_result=exec_result,
             )
-            if err:
-                return AgentResult(
-                    success=False,
-                    question=clean_question,
-                    final_sql=validation.validated_sql,
-                    reasoning=reasoning,
-                    execution_result=exec_result,
-                    retry_count=attempt_num - 1,
-                    attempt_history=attempt_history,
-                    error_message=err,
-                )
+            if fail_result is not None:
+                return fail_result
+            current_sql = next_sql
 
         return AgentResult(
             success=False,
@@ -297,6 +245,63 @@ class SelfCorrectingSQLAgent:
             attempt_history=attempt_history,
             error_message="Maximum correction attempts reached.",
         )
+
+    def _handle_failure(
+        self,
+        question: str,
+        schema_context: str,
+        failed_sql: str,
+        error_message: str,
+        is_recoverable: bool,
+        attempt_num: int,
+        max_attempts: int,
+        reasoning: str,
+        attempt_history: List[AttemptRecord],
+        stage_label: str,
+        exec_result: Optional[QueryExecutionResult] = None,
+    ) -> tuple[str, Optional[AgentResult]]:
+        """Stop on non-recoverable errors/max retries, or request a fix from the LLM."""
+        retries_so_far = attempt_num - 1
+
+        if not is_recoverable:
+            return "", AgentResult(
+                success=False,
+                question=question,
+                final_sql=failed_sql,
+                reasoning=reasoning,
+                execution_result=exec_result,
+                retry_count=retries_so_far,
+                attempt_history=attempt_history,
+                error_message=error_message,
+            )
+
+        if attempt_num == max_attempts:
+            return "", AgentResult(
+                success=False,
+                question=question,
+                final_sql=failed_sql,
+                reasoning=reasoning,
+                execution_result=exec_result,
+                retry_count=retries_so_far,
+                attempt_history=attempt_history,
+                error_message=f"{stage_label} after {self.max_retries} correction attempt(s): {error_message}",
+            )
+
+        corrected_sql, llm_err = self._request_correction(
+            question, schema_context, failed_sql, error_message
+        )
+        if llm_err:
+            return "", AgentResult(
+                success=False,
+                question=question,
+                final_sql=failed_sql,
+                reasoning=reasoning,
+                execution_result=exec_result,
+                retry_count=retries_so_far,
+                attempt_history=attempt_history,
+                error_message=llm_err,
+            )
+        return corrected_sql, None
 
     def _request_correction(
         self,
