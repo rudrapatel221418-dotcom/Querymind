@@ -2,7 +2,7 @@
 Natural-language-to-SQL generation service for QueryMind (Phase 7).
 
 Purpose:
-    Connects Phase 5 (`schema_manager`) and Phase 6 (`groq_client`) to turn a
+    Connects Phase 5 (`schema_manager`) and Phase 6 (`gemini_client`) to turn a
     plain-English business question into a structured, MySQL-compatible SQL
     payload ready for Phase 8/validation (does NOT execute SQL).
 """

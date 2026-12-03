@@ -8,6 +8,7 @@ Purpose:
 """
 
 from dataclasses import dataclass, field
+import re
 from typing import Any, Dict, List, Optional
 
 from app.ai.gemini_client import gemini_client
@@ -110,6 +111,21 @@ class SelfCorrectingSQLAgent:
                 success=False,
                 question="",
                 error_message="Question cannot be empty.",
+            )
+
+        # Block destructive/delete requests from non-admin users immediately
+        if role_name != "admin" and re.search(
+            r"\b(delete|drop|truncate|remove|erase|wipe|destroy)\b",
+            clean_question,
+            flags=re.IGNORECASE,
+        ):
+            return AgentResult(
+                success=False,
+                question=clean_question,
+                error_message=(
+                    "Access denied: you do not have permission or authority "
+                    f"to delete or modify database records (role: '{role_name}')."
+                ),
             )
 
         # 1. Determine allowed tables for this role and retrieve relevant schema

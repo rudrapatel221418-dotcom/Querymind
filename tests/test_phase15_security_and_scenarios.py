@@ -227,3 +227,18 @@ def test_scenario_16_ambiguous_followup_requests_clarification():
     assert res.success is False
     assert res.needs_clarification is True
     assert "top 3" in res.error_message
+
+
+def test_non_admin_delete_gives_permission_or_authority_error():
+    # 1. Via SQLValidator (analyst / viewer)
+    val_res = SQLValidator().validate("DELETE FROM customers WHERE customer_id = 1", role_name="analyst", schema=SAMPLE_SCHEMA)
+    assert val_res.is_valid is False
+    assert "permission or authority" in val_res.rejection_reason
+
+    # 2. Via Natural Language in SelfCorrectingSQLAgent (non-admin)
+    gen = MagicMock()
+    agent = SelfCorrectingSQLAgent(gen, SQLValidator(100), MagicMock(), _make_schema_mgr(), MagicMock())
+    nl_res = agent.run("Delete all cancelled orders from the database", role_name="viewer")
+    assert nl_res.success is False
+    assert "permission or authority" in nl_res.error_message
+    gen.generate_sql.assert_not_called()

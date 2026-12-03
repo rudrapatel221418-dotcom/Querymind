@@ -6,9 +6,8 @@ uvicorn
 streamlit
 httpx
 
-# AI / LLM (Google Gemini SDK, Groq SDK, & selective LangChain helpers)
+# AI / LLM (Google Gemini SDK & selective LangChain helpers)
 google-genai
-groq
 langchain
 
 # Database Connectivity & MySQL Driver

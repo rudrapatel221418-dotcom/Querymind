@@ -136,6 +136,14 @@ class SQLValidator:
 
         # 3. Root node must be a read-only SELECT or UNION (CTEs attach to Select/Union)
         if not isinstance(expression, (exp.Select, exp.Union)):
+            if role_name != "admin":
+                return SQLValidationResult(
+                    is_valid=False,
+                    rejection_reason=(
+                        "Access denied: you do not have permission or authority "
+                        f"to delete or modify database records (role: '{role_name}')."
+                    ),
+                )
             return SQLValidationResult(
                 is_valid=False,
                 rejection_reason=(
@@ -147,6 +155,14 @@ class SQLValidator:
         # 4. Walk the entire AST to block nested writes, DDL, or INTO OUTFILE
         for node in expression.walk():
             if isinstance(node, PROHIBITED_AST_TYPES):
+                if role_name != "admin":
+                    return SQLValidationResult(
+                        is_valid=False,
+                        rejection_reason=(
+                            "Access denied: you do not have permission or authority "
+                            f"to delete or modify database records (role: '{role_name}')."
+                        ),
+                    )
                 return SQLValidationResult(
                     is_valid=False,
                     rejection_reason=(

@@ -29,13 +29,9 @@ class Settings:
         self.APP_ENV: str = os.getenv("APP_ENV", "development")
         self.LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
 
-        # Gemini AI settings (primary LLM, configurable via env)
+        # Gemini AI settings (configurable via env)
         self.GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
         self.GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-
-        # Groq AI settings (optional backup)
-        self.GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
-        self.GROQ_MODEL: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
         # Business MySQL database settings (dedicated read-only user)
         self.BIZ_DB_HOST: str = os.getenv("BIZ_DB_HOST", "localhost")
@@ -61,13 +57,6 @@ class Settings:
         return bool(
             self.GEMINI_API_KEY
             and self.GEMINI_API_KEY != "your_gemini_api_key_here"
-        )
-
-    def is_groq_configured(self) -> bool:
-        """Return True if a real Groq API key appears to be set."""
-        return bool(
-            self.GROQ_API_KEY
-            and self.GROQ_API_KEY != "your_groq_api_key_here"
         )
 
 

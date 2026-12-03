@@ -41,7 +41,6 @@ class HealthResponse(BaseModel):
     app_name: str
     environment: str
     gemini_configured: bool = False
-    groq_configured: bool = False
     business_db_connected: bool
 
 

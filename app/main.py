@@ -137,7 +137,6 @@ def health_check() -> HealthResponse:
         app_name=settings.APP_NAME,
         environment=settings.APP_ENV,
         gemini_configured=settings.is_gemini_configured(),
-        groq_configured=settings.is_groq_configured(),
         business_db_connected=db_status["connected"],
     )
 

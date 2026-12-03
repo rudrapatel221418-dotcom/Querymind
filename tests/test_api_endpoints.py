@@ -102,9 +102,10 @@ def test_validate_and_execute_endpoints():
     exec_forbidden = client.post("/execute", json={"sql": "SELECT employee_id FROM employees"}, headers=headers)
     assert exec_forbidden.status_code == 403
 
-    # Execute prohibited SQL -> 400 Bad Request
+    # Execute DELETE as non-admin -> 403 Forbidden with authority error
     exec_bad = client.post("/execute", json={"sql": "DELETE FROM customers"}, headers=headers)
-    assert exec_bad.status_code == 400
+    assert exec_bad.status_code == 403
+    assert "permission or authority" in exec_bad.json()["detail"]
 
 
 def test_conversations_full_query_and_history_flow(monkeypatch):

@@ -24,7 +24,6 @@ REQUIRED_PACKAGES = [
     ("streamlit", "Streamlit"),
     ("httpx", "HTTPX"),
     ("google.genai", "Google GenAI SDK"),
-    ("groq", "Groq SDK (Backup)"),
     ("langchain", "LangChain"),
     ("sqlalchemy", "SQLAlchemy"),
     ("pymysql", "PyMySQL"),
